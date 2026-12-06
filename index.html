@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>Kaleidocycle</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* VOICE: a workshop drawing you can play — calm, exact, a little bit of light.
+   IDEA: the box itself is the instrument; the page runs the same loop as the Bela.
+   PICTURE: the 3D box, its knobs and switches live, the light beam flickering with the loop.
+   COLOUR and TYPE: MDF tan and PCB green on a pale green-grey; Space Grotesk + Inter.
+   LAYOUT: stage first, the playing strip and the light trace under it, then the key. */
+:root{color-scheme:light;
+  --bg:#eef1ee;--surface:#fff;--fg:#1d2420;--muted:#5d6862;--accent:#23794a;--stage:#dfe5e1;--line:#cfd6d1;--on-accent:#fff;--trace:#23794a;
+  --display:"Space Grotesk","Helvetica Neue",Arial,sans-serif;--body:"Inter","Helvetica Neue",Arial,sans-serif}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121614;--surface:#1a201d;--fg:#e6ece8;--muted:#9aa59f;--accent:#5fd08c;--stage:#1c2421;--line:#2c3531;--on-accent:#0d1310;--trace:#5fd08c;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#121614;--surface:#1a201d;--fg:#e6ece8;--muted:#9aa59f;--accent:#5fd08c;--stage:#1c2421;--line:#2c3531;--on-accent:#0d1310;--trace:#5fd08c;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+body{margin:0;background:var(--bg);color:var(--fg);font:15px/1.5 var(--body);overflow-x:clip}
+.wrap{max-width:1100px;margin:0 auto;padding-block:24px 40px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:grid;gap:16px}
+header{display:grid;gap:4px}
+h1{font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,4vw,2.3rem);margin:0;letter-spacing:-.01em;text-wrap:balance}
+.sub{color:var(--muted);margin:0;max-width:72ch}
+.stage{position:relative;width:100%;aspect-ratio:16/10;max-height:74vh;background:var(--stage);border:1px solid var(--line);border-radius:10px;overflow:hidden;touch-action:none}
+.stage canvas{display:block;width:100%;height:100%}
+.hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
+.power{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--stage) 55%,transparent);z-index:5}
+.power button{font:600 17px var(--body);padding:14px 26px;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.power p{margin:10px 0 0;text-align:center;color:var(--fg);font-size:13px}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.toolbar .label{font-size:12px;color:var(--muted);margin-right:4px}
+button{font:500 14px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:9px 15px;min-height:40px;cursor:pointer}
+button:hover{border-color:var(--accent)}
+button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.spacer{flex:1 1 auto}
+.play{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;align-content:start}
+.ctl label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
+.ctl label b{color:var(--fg);font-weight:600;font-size:14px}
+.ctl output{font-variant-numeric:tabular-nums;color:var(--fg)}
+input[type=range]{width:100%;accent-color:var(--accent);height:32px}
+.btns{display:flex;flex-wrap:wrap;gap:8px;grid-column:1/-1}
+.readout{display:grid;gap:8px;align-content:start}
+.state{font-family:var(--display);font-size:22px;font-weight:700;line-height:1.1}
+.fig{position:relative;height:120px;border:1px solid var(--line);border-radius:8px;background:var(--stage)}
+.fig canvas{position:absolute;inset:0;width:100%;height:100%}
+.small{font-size:13px;color:var(--muted);margin:0}
+.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px;border-top:1px solid var(--line);padding-top:16px}
+.key h2{font-family:var(--display);font-size:14px;color:var(--muted);margin:0 0 6px;font-weight:600}
+.key ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
+.key li b{font-weight:600}
+.num{font-variant-numeric:tabular-nums}
+.err{padding:24px;color:var(--muted)}
+.tag{position:absolute;left:0;top:0;pointer-events:none;white-space:nowrap;font:500 12px var(--body);color:var(--fg);background:var(--surface);border:1px solid var(--line);border-radius:6px;padding:2px 7px;margin:-11px 0 0 8px;box-shadow:0 1px 3px rgba(0,0,0,.12)}
+.tag::before{content:"";position:absolute;left:-9px;top:50%;width:6px;height:6px;margin-top:-3px;border-radius:50%;background:var(--accent)}
+.sw{display:inline-block;width:18px;height:4px;border-radius:2px;margin-right:8px;vertical-align:middle}
+footer{font-size:13px;color:var(--muted)}
+@media (max-width:700px){.play{grid-template-columns:minmax(0,1fr)}}
+</style></head><body>
+<div class="wrap">
+  <header>
+    <h1>Kaleidocycle: play the box</h1>
+    <p class="sub">An instrument made of light feeding back on itself. A light source shines through a turning polariser onto a light sensor; the Bela reads the sensor, waits a few milliseconds and drives the light source again. This page runs the same loop and the same sound chain as the Bela code, so you can play it here. Drag the knobs on the box, click the switches, or use the controls below.</p>
+  </header>
+
+  <div class="stage" id="stage">
+    <div class="power" id="power"><div><button id="on">Switch on the sound</button><p>Start with your volume low.</p></div></div>
+    <div class="hint">Drag a knob to turn it · drag the box to look around · scroll or pinch to zoom</div>
+  </div>
+
+  <div class="toolbar" role="toolbar" aria-label="Views">
+    <span class="label">View</span>
+    <button id="v-three">Three-quarter</button>
+    <button id="v-audience">Audience side</button>
+    <button id="v-performer">Performer side</button>
+    <button id="v-top">Panel from above</button>
+    <span class="spacer"></span>
+    <button id="inside" aria-pressed="true">Show the outside</button>
+    <button id="lid" aria-pressed="false">Lift the lid</button>
+  </div>
+
+  <section class="play" aria-label="Play">
+    <div class="ctl">
+      <label><span><b>GAIN</b> · the big knob, turns the polariser disc</span><input id="c-gain" type="range" min="0" max="360" step="1" value="270"><output id="o-gain"></output></label>
+      <label><span><b>DEPTH</b> · how hard the light bends back</span><input id="c-depth" type="range" min="0" max="1" step="0.001" value="0.55"><output id="o-depth"></output></label>
+      <label><span><b>RATE</b> · loop delay, faster to the right</span><input id="c-rate" type="range" min="0" max="1" step="0.001" value="0.6"><output id="o-rate"></output></label>
+      <label><span><b>Volume</b> · this page only</span><input id="c-vol" type="range" min="0" max="1" step="0.01" value="0.5"><output id="o-vol"></output></label>
+      <div class="btns">
+        <button id="b-light" aria-pressed="true">LIGHT on</button>
+        <button id="b-shape" aria-pressed="false">SHAPE: smooth</button>
+        <button id="b-voice">VOICE: next quote</button>
+      </div>
+    </div>
+    <div class="readout" aria-live="polite">
+      <p class="small">What the loop is doing</p>
+      <div class="state" id="state">Switched off</div>
+      <div class="fig"><canvas id="scope"></canvas></div>
+      <p class="small" id="nums">Light seen by the sensor, last 2 seconds.</p>
+    </div>
+  </section>
+
+  <div class="key">
+    <section><h2>How to play</h2><ul>
+      <li>Turn <b>GAIN</b> slowly. From off it walks: steady drone, then a pulse, then the pulse splits, then chaos.</li>
+      <li>Only <b>NW</b> lets the full light through, and the storm arrives suddenly just before it. NE and SW block the light.</li>
+      <li><b>DEPTH</b> makes the bend sharper and the drone brighter. <b>RATE</b> shortens the delay, so the pulses run faster.</li>
+      <li><b>LIGHT</b> cuts the light source. <b>VOICE</b> plays the next spoken quote.</li>
+    </ul></section>
+    <section><h2>How the loop runs</h2><ul>
+      <li>The <b>light source</b> shines up through the <b>polariser disc</b>.</li>
+      <li>The <b>light sensor</b> above it turns the light into a voltage.</li>
+      <li>The <b>Bela</b> reads it, waits 12 to 80 ms, bends it through a sine curve and drives the light source again.</li>
+      <li>The loop's own wobble opens a filter on a low drone at 55 Hz, then chorus, a small room and tape warmth.</li>
+    </ul></section>
+    <section><h2>Panel</h2><ul>
+      <li><b>LIGHT</b> switch, red lever, with its LED</li>
+      <li><b>Panel light</b>, the green window: glows with the light seen</li>
+      <li><b>VOICE</b> button · <b>GAIN</b> knob <span class="num">Ø40</span></li>
+      <li><b>SHAPE</b> toggle: smooth or square drone · <b>RATE</b> and <b>DEPTH</b></li>
+    </ul></section>
+    <section><h2>Wires</h2><ul>
+      <li><span class="sw" style="background:#8e5cc9"></span>sensor board to the Bela</li>
+      <li><span class="sw" style="background:#d0463a"></span>Bela to the light source</li>
+      <li><span class="sw" style="background:#e0913a"></span>RATE and DEPTH pots</li>
+      <li><span class="sw" style="background:#3a7bd5"></span>switches, VOICE, panel light</li>
+      <li><span class="sw" style="background:#2a2c30"></span>audio leads to the grommets</li>
+    </ul></section>
+    <section><h2>The box</h2><ul>
+      <li><span class="num">160 × 110 × 75</span> mm, light MDF <span class="num">3</span> mm, finger-jointed, lid on four screws</li>
+      <li>The lid carries the light column, the disc and the sensor board; the base carries the Bela</li>
+      <li>Rear: USB-C. Right: audio OUT and IN</li>
+    </ul></section>
+  </div>
+  <footer>The 3D box is a drawing of the final cut file, not a photo. In the browser the light and sensor are simulated, so the loop is cleaner than the real one. Spoken quotes: Carl E. Seashore, <i>Why We Love Music</i> (1941), chapter 1, LibriVox recording, public domain.</footer>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script>
+{
+// =================== the loop (port of render.cpp, 2026-12-02) ===================
+const P = { gainDeg: 255, depth: 0.55, rate: 0.6, vol: 0.5, light: true, square: false };
+const K_MIN = 1.3, K_TOP = 3.0, TAU_MIN = 12, TAU_TOP = 80, PHI = 2.5;
+const GAIN_MEAS = [0.16, 0.01, 0.15, 0.30, 0.26, 0.03, 0.22, 1.03];   // light at N, NE, E, SE, S, SW, W, NW (measured on the box 2026-12-06)
+const trans = deg => { const d = ((deg % 360) + 360) % 360 / 45, i = Math.floor(d) % 8, f = d - Math.floor(d); return (GAIN_MEAS[i] * (1 - f) + GAIN_MEAS[(i + 1) % 8] * f) / 1.03; };   // only NW is loud (was cos^2 with NW and SE equal — wrong)
+const kOf = v => K_MIN + (K_TOP - K_MIN) * v, tauOf = v => TAU_TOP - (TAU_TOP - TAU_MIN) * v;
+const LIVE = { x: 0, d: 0, state: 'Switched off', per: 0, trace: new Float32Array(600), tw: 0 };
+let ctx = null, node = null;
+const clips = [null, null, null]; let clipNext = 0, clipNow = -1, clipPos = 0;
+
+function makeEngine(fs) {
+  const L = Math.floor(0.1 * fs) + 1, dbuf = new Float32Array(L); let wr = 0;
+  let K = kOf(P.depth), TAU = tauOf(P.rate), T = trans(P.gainDeg), lp = 0, lp2 = 0, dOut = 0;
+  let dcX = 0, dcY = 0, sm1 = 0, sm2 = 0, ph1 = 0, ph2 = 0, ph3 = 0, svL = 0, svB = 0, undPh = 0;
+  const smA = 1 - Math.exp(-2 * Math.PI * 120 / fs);
+  const polyblep = (t, dt) => t < dt ? (t /= dt, t + t - t * t - 1) : t > 1 - dt ? (t = (t - 1) / dt, t * t + t + t + 1) : 0;
+  const ph = [0, 0];
+  const saw = (k, inc) => { let p = ph[k]; const v = 2 * p - 1 - polyblep(p, inc); p += inc; if (p >= 1) p -= 1; ph[k] = p; return v; };
+  const sqr = (k, inc) => { let p = ph[k]; let v = p < 0.5 ? 1 : -1; v += polyblep(p, inc); let p2 = p + 0.5; if (p2 >= 1) p2 -= 1; v -= polyblep(p2, inc); p += inc; if (p >= 1) p -= 1; ph[k] = p; return v; };
+  // chorus + Freeverb-style reverb, preset A "close"
+  const CH_MIX = 0.15, CH_DEPTH = 2, RV_WET = 0.12, RV_FB = 0.75, RV_DAMP = 0.2;
+  const chBuf = new Float32Array(4096); let chW = 0, chPh = 0;
+  const sc = fs / 44100, mk = (n) => ({ b: new Float32Array(Math.round(n * sc)), i: 0, s: 0 });
+  const combs = [0, 1].map(c => [1116, 1188, 1277, 1356].map(n => mk(n + 23 * c)));
+  const aps = [0, 1].map(c => [556, 441].map(n => mk(n + 23 * c)));
+  const reverb = (c, inp) => { let out = 0;
+    for (const cb of combs[c]) { const y = cb.b[cb.i]; cb.s = y * (1 - RV_DAMP) + cb.s * RV_DAMP; cb.b[cb.i] = inp + cb.s * RV_FB; if (++cb.i >= cb.b.length) cb.i = 0; out += y; }
+    for (const a of aps[c]) { const b = a.b[a.i]; a.b[a.i] = out + b * 0.5; out = b - out; if (++a.i >= a.b.length) a.i = 0; }
+    return out * 0.25; };
+  const tpA = 1 - Math.exp(-2 * Math.PI * 6000 / fs); let tpL = 0, tpR = 0;
+  const msA = 1 - Math.exp(-2 * Math.PI * 1 / fs); let mean = 0, above = false, lastUp = 0, n = 0;
+  let periods = [], winMin = 9, winMax = -9, dSm = 0, statN = 0;
+  const F0 = 55;
+  return function (outL, outR) {
+    const N = outL.length;
+    const kT = kOf(P.depth), tT = tauOf(P.rate), gT = P.light ? trans(P.gainDeg) : 0;
+    for (let i = 0; i < N; i++) {
+      K += 0.0005 * (kT - K); TAU += 0.0005 * (tT - TAU); T += 0.002 * (gT - T);
+      const kn = Math.min(1, Math.max(0, (K - K_MIN) / (K_TOP - K_MIN)));
+      const rn = Math.min(1, Math.max(0, 1 - (TAU - TAU_MIN) / (TAU_TOP - TAU_MIN)));
+      let hz = 80 * 40 / TAU; hz = Math.min(150, Math.max(30, hz)); const lpA = 1 - Math.exp(-2 * Math.PI * hz / fs);
+      const ds = Math.max(1, Math.min(L - 1, Math.floor(TAU * 0.001 * fs)));
+      // light seen (simulated sensor): what the disc lets through, smoothed twice
+      const xRaw = T * dOut + 0.002 * (Math.random() - 0.5);
+      lp += lpA * (xRaw - lp); lp2 += lpA * (lp - lp2); const x = lp2;
+      const xDel = dbuf[(wr + L - ds) % L]; dbuf[wr] = x; if (++wr >= L) wr = 0;
+      const s = Math.sin(Math.PI * K * xDel + PHI); dOut = Math.min(1, Math.max(0, s * s));
+      // audio: x without DC, smoothed and soft-clipped
+      const y = x - dcX + 0.995 * dcY; dcX = x; dcY = y;
+      sm1 += smA * (y - sm1); sm2 += smA * (sm1 - sm2);
+      let o = 1.8 * 0.9 * Math.tanh(4 * sm2) / 2;
+      // drone voice A: detuned saws (or squares) + sub, resonant low-pass opened by the light
+      const i1 = F0 / fs, i2 = F0 * 1.004 / fs;
+      const osc = P.square ? 0.2 * (sqr(0, i1) + sqr(1, i2)) + 0.3 * Math.sin(2 * Math.PI * ph3)
+                           : 0.35 * (saw(0, i1) + saw(1, i2)) + 0.3 * Math.sin(2 * Math.PI * ph3);
+      ph3 += 0.5 * F0 / fs; if (ph3 >= 1) ph3 -= 1;
+      const c = Math.min(1.2, Math.max(0, x));
+      undPh += 0.05 * Math.pow(16, rn) / fs; if (undPh >= 1) undPh -= 1;
+      let fc = 60 * Math.pow(2, 5.06 * c + 2 * kn + 0.5 * Math.sin(2 * Math.PI * undPh)); fc = Math.min(fc, 0.2 * fs);
+      const f = Math.min(1.2, 2 * Math.sin(Math.PI * fc / fs)), q = 1.2 * (1 + 1.5 * kn);
+      const hp = osc - svL - svB / q; svB += f * hp; svL += f * svB;
+      const v = svL * (1 + 0.35 * 4 * y) * Math.pow(2, -kn);
+      o = Math.tanh(0.6 * v + 0.25 * o);
+      // chorus (two taps, opposite sweep) + reverb, then tape warmth
+      chBuf[chW] = o; chPh += 0.3 / fs; if (chPh >= 1) chPh -= 1;
+      const sw = Math.sin(2 * Math.PI * chPh);
+      const tap = dd => { let rp = chW - dd; while (rp < 0) rp += 4096; const i0 = Math.floor(rp), fr = rp - i0; return chBuf[i0 & 4095] * (1 - fr) + chBuf[(i0 + 1) & 4095] * fr; };
+      const cL = o * (1 - CH_MIX) + tap((18 + CH_DEPTH * sw) * 0.001 * fs) * CH_MIX;
+      const cR = o * (1 - CH_MIX) + tap((18 - CH_DEPTH * sw) * 0.001 * fs) * CH_MIX;
+      chW = (chW + 1) & 4095;
+      const send = 0.5 * (cL + cR);
+      let oL = Math.tanh(cL * (1 - RV_WET) + reverb(0, send) * RV_WET * 3), oR = Math.tanh(cR * (1 - RV_WET) + reverb(1, send) * RV_WET * 3);
+      const b = 0.15, tb = Math.tanh(b);
+      tpL += tpA * (Math.tanh(1.6 * oL + b) - tb - tpL); tpR += tpA * (Math.tanh(1.6 * oR + b) - tb - tpR);
+      oL = 0.85 * tpL; oR = 0.85 * tpR;
+      // VOICE: spoken quote over the loop, loop ducked
+      if (clipNow >= 0) { const cl = clips[clipNow];
+        if (cl && clipPos < cl.length) { const q2 = 0.8 * cl[clipPos++]; oL = 0.6 * oL + q2; oR = 0.6 * oR + q2; } else clipNow = -1; }
+      outL[i] = P.vol * oL; outR[i] = P.vol * oR;
+      // readout: pulses = upward crossings of x through its slow mean
+      mean += msA * (x - mean); n++;
+      const up = x > mean + 0.01, dn = x < mean - 0.01;
+      if (up && !above) { if (lastUp) periods.push((n - lastUp) / fs); lastUp = n; above = true; } else if (dn) above = false;
+      if (x < winMin) winMin = x; if (x > winMax) winMax = x;
+      dSm += 0.001 * (dOut * (P.light ? 1 : 0) - dSm);
+      if ((n & 31) === 0) { LIVE.trace[LIVE.tw] = x; LIVE.tw = (LIVE.tw + 1) % LIVE.trace.length; }
+    }
+    LIVE.x = lp2; LIVE.d = dSm;
+    if ((statN += N) > fs / 3) {
+      statN = 0; periods = periods.slice(-24);
+      const range = winMax - winMin; winMin = 9; winMax = -9;
+      let st;
+      if (!P.light) st = 'Light off';
+      else if (range < 0.02) st = T < 0.05 ? 'Dark: the disc blocks the light' : 'Steady drone';
+      else if (periods.length < 3) st = 'Slow swell';
+      else {
+        const m = periods.reduce((a, p) => a + p, 0) / periods.length;
+        const sd = Math.sqrt(periods.reduce((a, p) => a + (p - m) ** 2, 0) / periods.length) / m;
+        const ev = periods.filter((_, k) => k % 2 === 0), od = periods.filter((_, k) => k % 2 === 1);
+        const avg = a => a.reduce((s2, p) => s2 + p, 0) / a.length, alt = Math.abs(avg(ev) - avg(od)) / m;
+        LIVE.per = 1 / m;
+        st = sd < 0.06 ? 'Pulse' : (alt > 0.12 && sd < 0.35) ? 'Pulse splitting (period doubling)' : 'Chaos';
+      }
+      LIVE.state = st; if (range < 0.02 || periods.length < 3) LIVE.per = 0;
+      if (lastUp && n - lastUp > fs) periods = [];
+    }
+  };
+}
+
+async function switchOn() {
+  const AC = window.AudioContext || window.webkitAudioContext;
+  if (!AC) { document.getElementById('state').textContent = 'This browser has no Web Audio'; return; }
+  ctx = new AC(); await ctx.resume();
+  const run = makeEngine(ctx.sampleRate);
+  node = ctx.createScriptProcessor(1024, 0, 2);
+  node.onaudioprocess = e => run(e.outputBuffer.getChannelData(0), e.outputBuffer.getChannelData(1));
+  node.connect(ctx.destination);
+  document.getElementById('power').hidden = true;
+  [1, 2, 3].forEach(async k => {
+    try { const r = await fetch('quote' + k + '.mp3'); const buf = await ctx.decodeAudioData(await r.arrayBuffer()); clips[k - 1] = buf.getChannelData(0); }
+    catch (err) { /* quotes are optional: the loop plays without them */ }
+  });
+}
+document.getElementById('on').addEventListener('click', () => { switchOn().catch(() => { document.getElementById('state').textContent = 'Sound could not start: click again'; }); });
+
+// =================== controls (HTML side) ===================
+const $ = id => document.getElementById(id);
+const compass = deg => ['N','NNE','NE','ENE','E','ESE','SE','SSE','S','SSW','SW','WSW','W','WNW','NW','NNW'][Math.round((((deg % 360) + 360) % 360) / 22.5) % 16];
+function syncUI() {
+  $('c-gain').value = ((P.gainDeg % 360) + 360) % 360; $('c-depth').value = P.depth; $('c-rate').value = P.rate; $('c-vol').value = P.vol;
+  $('o-gain').textContent = `pointing ${compass(P.gainDeg)} · ${Math.round(trans(P.gainDeg) * 100)} % of the light`;
+  $('o-depth').textContent = `K ${kOf(P.depth).toFixed(2)}`;
+  $('o-rate').textContent = `delay ${Math.round(tauOf(P.rate))} ms`;
+  $('o-vol').textContent = `${Math.round(P.vol * 100)} %`;
+  $('b-light').setAttribute('aria-pressed', String(P.light)); $('b-light').textContent = P.light ? 'LIGHT on' : 'LIGHT off';
+  $('b-shape').setAttribute('aria-pressed', String(P.square)); $('b-shape').textContent = P.square ? 'SHAPE: square' : 'SHAPE: smooth';
+}
+$('c-gain').addEventListener('input', e => { P.gainDeg = +e.target.value; syncUI(); });
+$('c-depth').addEventListener('input', e => { P.depth = +e.target.value; syncUI(); });
+$('c-rate').addEventListener('input', e => { P.rate = +e.target.value; syncUI(); });
+$('c-vol').addEventListener('input', e => { P.vol = +e.target.value; syncUI(); });
+$('b-light').addEventListener('click', () => { P.light = !P.light; syncUI(); });
+$('b-shape').addEventListener('click', () => { P.square = !P.square; syncUI(); });
+let voiceDown = 0;
+function voice() {
+  voiceDown = performance.now();
+  if (!ctx) { $('state').textContent = 'Switch on the sound first'; return; }
+  clipNow = clipNext; clipPos = 0; clipNext = (clipNext + 1) % 3;
+}
+$('b-voice').addEventListener('click', voice);
+syncUI();
+
+// scope
+const sc = $('scope'), sg = sc.getContext('2d');
+function drawScope() {
+  const w = sc.clientWidth, h = sc.clientHeight, dpr = Math.min(2, window.devicePixelRatio || 1);
+  if (sc.width !== Math.round(w * dpr)) { sc.width = Math.round(w * dpr); sc.height = Math.round(h * dpr); }
+  sg.setTransform(dpr, 0, 0, dpr, 0, 0); sg.clearRect(0, 0, w, h);
+  const tr = LIVE.trace, N = tr.length; sg.lineWidth = 1.6; sg.strokeStyle = getComputedStyle(document.documentElement).getPropertyValue('--trace').trim() || '#23794a';
+  sg.beginPath();
+  for (let k = 0; k < N; k++) { const v = tr[(LIVE.tw + k) % N], px = k / (N - 1) * w, py = h - 8 - Math.min(1.1, Math.max(0, v)) / 1.1 * (h - 16); k ? sg.lineTo(px, py) : sg.moveTo(px, py); }
+  sg.stroke();
+}
+
+// =================== 3D box ===================
+const stage = $('stage');
+if (!window.THREE || !THREE.OrbitControls) {
+  stage.insertAdjacentHTML('beforeend', '<p class="err">The 3D view could not load. The controls below still play the sound.</p>');
+  (function tick() { drawScope(); $('state').textContent = ctx ? LIVE.state : 'Switched off'; requestAnimationFrame(tick); })();
+} else {
+  const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const css = n => getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+  const renderer = new THREE.WebGLRenderer({ antialias: true });
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+  renderer.outputEncoding = THREE.sRGBEncoding; renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+  stage.prepend(renderer.domElement);
+  const scene = new THREE.Scene();
+  const camera = new THREE.PerspectiveCamera(32, 16 / 10, 1, 5000); camera.up.set(0, 0, 1);
+  const controls = new THREE.OrbitControls(camera, renderer.domElement);
+  controls.enableDamping = true; controls.minDistance = 120; controls.maxDistance = 1200; controls.maxPolarAngle = Math.PI * 0.62;
+  scene.add(new THREE.HemisphereLight(0xffffff, 0x8a8f8c, 0.75));
+  const sun = new THREE.DirectionalLight(0xffffff, 0.85); sun.position.set(220, 160, 420); sun.target.position.set(80, -55, 0);
+  sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048);
+  Object.assign(sun.shadow.camera, { left: -260, right: 260, top: 260, bottom: -260, near: 50, far: 1200 }); scene.add(sun, sun.target);
+  const fill = new THREE.DirectionalLight(0xffffff, 0.35); fill.position.set(-200, -300, 200); scene.add(fill);
+  const ground = new THREE.Mesh(new THREE.PlaneGeometry(2000, 2000), new THREE.ShadowMaterial({ opacity: 0.18 }));
+  ground.position.set(80, -55, -2.01); ground.receiveShadow = true; scene.add(ground);
+  function applyTheme() { scene.background = new THREE.Color(css('--stage') || '#dfe5e1'); }
+  applyTheme();
+  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', applyTheme);
+  const themeObs = new MutationObserver(applyTheme); themeObs.observe(document.documentElement, { attributes: true, attributeFilter: ['data-theme'] });
+
+  const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8, metalness: 0 }, o));
+  const mdf = M('#cdb185', { roughness: 0.9 }), mdfEdge = M('#5b3b22', { roughness: 0.95 }), bass = M('#e2c897', { roughness: 0.85 });
+  const metal = M('#b9bcc0', { roughness: 0.35, metalness: 0.8 }), brass = M('#c9a24a', { roughness: 0.4, metalness: 0.7 });
+  const black = M('#1d1f22', { roughness: 0.6 }), knobDark = M('#4b505a', { roughness: 0.45 }), knobGrey = M('#8b8f98', { roughness: 0.45 });
+  const red = M('#d33a2c', { roughness: 0.5 }), pcbGreen = M('#2f6b3a', { roughness: 0.6 }), pcbBlue = M('#1f4e8c', { roughness: 0.6 });
+  const discMat = M('#9fd3e8', { transparent: true, opacity: 0.45, roughness: 0.1 }), white = M('#f4f4f2');
+  const faceMats = (axis, f = mdf, e = mdfEdge) => { const a = [e, e, e, e, e, e]; const i = { x: 0, y: 2, z: 4 }[axis]; a[i] = f; a[i + 1] = f; return a; };
+  const shellFace = mdf.clone(), shellEdge = mdfEdge.clone(), shellBass = bass.clone();
+  const shellMats = [shellFace, shellEdge, shellBass], shellMeshes = [], skins = [];
+  const shell = axis => faceMats(axis, shellFace, shellEdge);
+  function block(group, x0, x1, y0, y1, z0, z1, mat) {
+    const m = new THREE.Mesh(new THREE.BoxGeometry(x1 - x0, y1 - y0, z1 - z0), mat);
+    m.position.set((x0 + x1) / 2, -(y0 + y1) / 2, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
+  }
+  function cyl(group, x, y, z0, z1, r, mat, seg = 40, r2) {
+    const m = new THREE.Mesh(new THREE.CylinderGeometry(r, r2 === undefined ? r : r2, z1 - z0, seg), mat);
+    m.rotation.x = Math.PI / 2; m.position.set(x, -y, (z0 + z1) / 2); m.castShadow = true; m.receiveShadow = true; group.add(m); return m;
+  }
+  const TH = 3;
+  function cells(W, H, edges, cut) {
+    const notches = [];
+    for (const side in edges) { const [n, endsIn] = edges[side]; const Lg = (side === 'b' || side === 't') ? W : H;
+      for (let i = 0; i < n; i++) { if ((i % 2 === 0) === endsIn) continue; const a = Lg * i / n, b = Lg * (i + 1) / n;
+        notches.push({ b: [a, b, 0, TH], t: [a, b, H - TH, H], l: [0, TH, a, b], r: [W - TH, W, a, b] }[side]); } }
+    const all = notches.concat(cut || []), us = new Set([0, TH, W - TH, W]), vs = new Set([0, TH, H - TH, H]);
+    all.forEach(r => { us.add(r[0]); us.add(r[1]); vs.add(r[2]); vs.add(r[3]); });
+    const U = [...us].sort((a, b) => a - b), V = [...vs].sort((a, b) => a - b), out = [];
+    for (let j = 0; j < V.length - 1; j++) { let run = null;
+      for (let i = 0; i < U.length - 1; i++) { const uc = (U[i] + U[i + 1]) / 2, vc = (V[j] + V[j + 1]) / 2;
+        const solid = !all.some(r => uc > r[0] && uc < r[1] && vc > r[2] && vc < r[3]);
+        if (solid) { if (run) run[1] = U[i + 1]; else run = [U[i], U[i + 1], V[j], V[j + 1]]; } else if (run) { out.push(run); run = null; } }
+      if (run) out.push(run); }
+    return out;
+  }
+  const WALL = { b: [5, true], l: [3, true], r: [3, true] }, SIDE = { b: [3, true], l: [3, false], r: [3, false] }, BASE = { b: [5, false], t: [5, false], l: [3, false], r: [3, false] };
+  const boxGroup = new THREE.Group(); scene.add(boxGroup);
+  const lidGroup = new THREE.Group(); scene.add(lidGroup);
+  const sh = m => (shellMeshes.push(m), m);
+  cells(160, 110, BASE, [[116, 132, 102, 110]]).forEach(c => sh(block(boxGroup, c[0], c[1], c[2], c[3], 0, 3, shell('z'))));
+  cells(160, 72, WALL).forEach(c => sh(block(boxGroup, c[0], c[1], 0, 3, c[2], c[3], shell('y'))));
+  cells(160, 72, WALL, [[116, 132, 0, 15]]).forEach(c => sh(block(boxGroup, c[0], c[1], 107, 110, c[2], c[3], shell('y'))));
+  cells(110, 72, SIDE).forEach(c => sh(block(boxGroup, 0, 3, c[0], c[1], c[2], c[3], shell('x'))));
+  cells(110, 72, SIDE).forEach(c => sh(block(boxGroup, 157, 160, c[0], c[1], c[2], c[3], shell('x'))));
+  sh(block(lidGroup, 0, 160, 0, 110, 72, 75, shell('z')));
+  [[3, 3], [147, 3], [3, 97], [147, 97]].forEach(([x, y]) => sh(block(boxGroup, x, x + 10, y, y + 10, 3, 72, shellBass)));
+  [[12, 12], [148, 12], [12, 98], [148, 98]].forEach(([x, y]) => cyl(boxGroup, x, y, -2, 0, 4, black, 24));
+  [25, 45].forEach(y => {
+    const g = new THREE.Mesh(new THREE.TorusGeometry(4.6, 1.1, 12, 32), black); g.rotation.y = Math.PI / 2; g.position.set(160.4, -y, 21); g.castShadow = true; boxGroup.add(g);
+    const hole = new THREE.Mesh(new THREE.CircleGeometry(3.6, 24), M('#0b0c0d')); hole.rotation.y = Math.PI / 2; hole.position.set(160.05, -y, 21); boxGroup.add(hole);
+  });
+  const S = 8, INK = 'rgba(52, 30, 12, 0.88)';
+  function engravePlane(group, w, h, draw, basis, pos) {
+    const cv = document.createElement('canvas'); cv.width = w * S; cv.height = h * S;
+    const g = cv.getContext('2d'); g.fillStyle = INK; g.strokeStyle = INK; g.lineCap = 'round'; g.lineJoin = 'round'; g.textAlign = 'center'; g.textBaseline = 'middle'; draw(g);
+    const tex = new THREE.CanvasTexture(cv); tex.encoding = THREE.sRGBEncoding; tex.anisotropy = 8;
+    const geo = new THREE.PlaneGeometry(w, h); if (basis) geo.applyMatrix4(basis);
+    const m = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ map: tex, transparent: true, depthWrite: false, roughness: 0.9, polygonOffset: true, polygonOffsetFactor: -2 }));
+    m.position.copy(pos); m.receiveShadow = true; group.add(m); skins.push(m);
+  }
+  const txt = (g, t, x, y, mm, w = 700, sp = 0) => { g.font = `${w} ${mm * S}px Helvetica, Arial, sans-serif`;
+    if (sp && 'letterSpacing' in g) g.letterSpacing = `${sp * S}px`; g.fillText(t, x * S, y * S); if ('letterSpacing' in g) g.letterSpacing = '0px'; };
+  const line = (g, x1, y1, x2, y2, mm = 0.6) => { g.lineWidth = mm * S; g.beginPath(); g.moveTo(x1 * S, y1 * S); g.lineTo(x2 * S, y2 * S); g.stroke(); };
+  engravePlane(lidGroup, 160, 110, g => {
+    txt(g, 'OFF', 11.5, 23, 2.8, 600); txt(g, 'ON', 22.5, 23, 2.8, 600); txt(g, 'LIGHT', 17, 29, 4.2); txt(g, 'GAIN', 80, 21.5, 6.5);
+    [-135, -90, -45, 0, 45, 90, 135].forEach(a => { const r = a * Math.PI / 180; line(g, 80 + 24.5 * Math.sin(r), 55 - 24.5 * Math.cos(r), 80 + 29 * Math.sin(r), 55 - 29 * Math.cos(r), 0.7); });
+    g.lineWidth = 0.7 * S; g.beginPath();
+    for (let i = 0; i <= 40; i++) { const t = i / 40, x = 113.5 + 9 * t, y = 23 - 2.2 * Math.sin(t * 2 * Math.PI); i ? g.lineTo(x * S, y * S) : g.moveTo(x * S, y * S); } g.stroke();
+    g.beginPath(); [[135.5, 25.2], [135.5, 20.8], [140, 20.8], [140, 25.2], [144.5, 25.2], [144.5, 20.8]].forEach((p, i) => i ? g.lineTo(p[0] * S, p[1] * S) : g.moveTo(p[0] * S, p[1] * S)); g.stroke();
+    txt(g, 'SHAPE', 129, 42, 4.2); txt(g, 'RATE', 119, 61, 4.2); txt(g, 'DEPTH', 139, 61, 4.2); txt(g, 'VOICE', 29, 79.5, 4.2);
+  }, null, new THREE.Vector3(80, -55, 75.06));
+  engravePlane(boxGroup, 160, 72, g => {
+    const cx = 80, cy = 72 - 47;
+    for (let i = 0; i < 6; i++) { const a = (90 - 60 * i) * Math.PI / 180, px = cx + 14 * Math.cos(a), py = cy - 14 * Math.sin(a), up = i % 2 === 0, s = 4.2;
+      g.lineWidth = 0.6 * S; g.beginPath();
+      const pts = up ? [[0, -s], [s * 0.95, s * 0.6], [-s * 0.95, s * 0.6]] : [[0, s], [s * 0.95, -s * 0.6], [-s * 0.95, -s * 0.6]];
+      pts.forEach((p, k) => k ? g.lineTo((px + p[0]) * S, (py + p[1]) * S) : g.moveTo((px + p[0]) * S, (py + p[1]) * S)); g.closePath(); g.stroke(); }
+    txt(g, 'KALEIDOCYCLE', 80, 72 - 17, 7.5, 700, 0.6);
+  }, new THREE.Matrix4().makeBasis(new THREE.Vector3(-1, 0, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(0, 1, 0)), new THREE.Vector3(80, 0.06, 36));
+  engravePlane(boxGroup, 110, 72, g => { txt(g, 'OUT', 110 - 25, 72 - 33, 4); txt(g, 'IN', 110 - 45, 72 - 33, 4); },
+    new THREE.Matrix4().makeBasis(new THREE.Vector3(0, 1, 0), new THREE.Vector3(0, 0, 1), new THREE.Vector3(1, 0, 0)), new THREE.Vector3(160.06, -55, 36));
+
+  // ---------- playable panel controls ----------
+  const hits = [];            // meshes the pointer can grab: userData.ctl names the control
+  function knob(x, y, z1, r, mat, markR, ctl) {
+    const g = new THREE.Group(); g.position.set(x, -y, 0); lidGroup.add(g);
+    const body = cyl(g, 0, 0, 75, z1, r, mat, 72); body.userData.ctl = ctl; hits.push(body);
+    if (ctl === 'gain') { const top = cyl(g, 0, 0, z1, z1 + 0.3, r - 2.5, M('#565b66', { roughness: 0.35 }), 72); top.userData.ctl = ctl; hits.push(top); cyl(g, 0, -markR, z1 + 0.3, z1 + 0.6, 1.6, white, 20); }
+    else block(g, -0.5, 0.5, -7.5, -2, z1, z1 + 0.3, white);
+    return g;
+  }
+  const gainKnob = knob(80, 55, 87.7, 20, knobDark, 14, 'gain');
+  const rateKnob = knob(119, 73, 89, 8, knobGrey, 0, 'rate');
+  const depthKnob = knob(139, 73, 89, 8, knobGrey, 0, 'depth');
+  function toggle(x, y, cap, ctl) {
+    cyl(lidGroup, x, y, 75, 77, 4.6, metal, 6);
+    const piv = new THREE.Group(); piv.position.set(x, -y, 77); lidGroup.add(piv);
+    const bat = new THREE.Mesh(new THREE.CylinderGeometry(1.0, 1.5, 10, 16), metal); bat.rotation.x = Math.PI / 2; bat.position.z = 5; bat.castShadow = true; piv.add(bat);
+    const grab = new THREE.Mesh(new THREE.CylinderGeometry(4, 4, 16, 12), new THREE.MeshBasicMaterial({ visible: false })); grab.rotation.x = Math.PI / 2; grab.position.z = 7; piv.add(grab);
+    grab.userData.ctl = ctl; hits.push(grab);
+    if (cap) { const c = new THREE.Mesh(new THREE.CylinderGeometry(2.1, 2.1, 7, 20), red); c.rotation.x = Math.PI / 2; c.position.z = 10.5; c.castShadow = true; piv.add(c); }
+    return piv;
+  }
+  const lightSw = toggle(17, 15, true, 'light'), shapeSw = toggle(129, 34, false, 'shape');
+  const ledMat = M('#ff3b30', { emissive: '#ff2a1a', emissiveIntensity: 0.9 });
+  const led = new THREE.Mesh(new THREE.SphereGeometry(1.6, 20, 12), ledMat); led.position.set(29, -15, 75.3); lidGroup.add(led);
+  const pl = document.createElement('canvas'); pl.width = pl.height = 256; const pg = pl.getContext('2d');
+  pg.fillStyle = '#2e9e57'; pg.fillRect(0, 0, 256, 256); pg.fillStyle = '#4fcf7c'; pg.fillRect(36, 36, 184, 184); pg.fillStyle = '#93efab'; pg.fillRect(80, 80, 96, 96);
+  const plTex = new THREE.CanvasTexture(pl); plTex.encoding = THREE.sRGBEncoding;
+  const winMat = new THREE.MeshBasicMaterial({ map: plTex });
+  const win = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), winMat); win.position.set(29, -55, 75.08); lidGroup.add(win);
+  block(lidGroup, 21.25, 36.75, 82.25, 97.75, 75, 76.5, M('#3a3d42'));
+  const voiceCap = block(lidGroup, 23.5, 34.5, 84.5, 95.5, 76.5, 80, black); voiceCap.userData.ctl = 'voice'; hits.push(voiceCap);
+  [[8, 8], [152, 8], [8, 102], [152, 102]].forEach(([x, y]) => { cyl(lidGroup, x, y, 75, 75.9, 3, metal, 24); block(lidGroup, x - 2.2, x + 2.2, y - 0.35, y + 0.35, 75.9, 76.0, black); });
+
+  // ---------- inside, hung from the lid ----------
+  const z = d => 72 - d;
+  block(lidGroup, 56, 90, 30, 33, z(66), 72, faceMats('y')); block(lidGroup, 56, 90, 77, 80, z(66), 72, faceMats('y'));
+  block(lidGroup, 56, 90, 33, 77, z(7), z(4), faceMats('z')); block(lidGroup, 56, 90, 33, 77, z(44), z(38), faceMats('z')); block(lidGroup, 56, 90, 33, 77, z(63.5), z(60.5), faceMats('z'));
+  block(lidGroup, 52, 75, 35, 73, z(11.6), z(10), pcbGreen); block(lidGroup, 57, 63, 38, 48, z(15.6), z(11.6), black);
+  const discG = new THREE.Group(); discG.position.set(80, -55, 0); lidGroup.add(discG);
+  cyl(discG, 0, 0, z(23), z(20), 20, discMat, 72); block(discG, -0.6, 0.6, -19, -4, z(20), z(19.8), black);   // disc with a mark, turns with GAIN
+  cyl(lidGroup, 80, 55, z(20), z(12), 6, metal, 32); cyl(lidGroup, 80, 55, z(31), z(23), 6, metal, 32);
+  cyl(lidGroup, 80, 55, z(44), 87, 3, metal, 24); cyl(lidGroup, 80, 55, z(44), z(37), 5, brass, 24);
+  cyl(lidGroup, 65, 55, z(60.5), z(25), 5.1, brass, 32);
+  const beamMat = new THREE.MeshBasicMaterial({ color: '#ffe36b', transparent: true, opacity: 0.85 });
+  cyl(lidGroup, 65, 55, z(25), z(11.6), 1.0, beamMat, 12);
+  block(lidGroup, 15, 44, 41, 70, z(18), 72, black);
+  [[119, 73], [139, 73]].forEach(([x, y]) => cyl(lidGroup, x, y, z(14), 72, 8.5, metal, 32));
+  [[17, 15], [129, 34]].forEach(([x, y]) => block(lidGroup, x - 4, x + 4, y - 6.5, y + 6.5, z(13.8), 72, black));
+  block(lidGroup, 23, 35, 84, 96, z(10), 72, black);
+  block(boxGroup, 102, 146.6, 45, 99.76, 6, 7.6, pcbBlue); block(boxGroup, 102, 146.6, 45, 99.76, 27, 28.7, pcbBlue);
+  block(boxGroup, 104, 145, 47, 52, 7.6, 27, black); block(boxGroup, 104, 145, 93, 98, 7.6, 27, black);
+  [[105.25, 48.25], [143.35, 48.25], [105.25, 96.51], [143.35, 96.51]].forEach(([x, y]) => cyl(boxGroup, x, y, 3, 6, 2.8, metal, 6));
+  block(boxGroup, 117, 131, 96, 103.8, 7.6, 11, metal); block(boxGroup, 109, 116, 41.6, 47, 28.7, 34, black); block(boxGroup, 119, 126, 41.6, 47, 28.7, 34, black);
+
+  const WIRES = [
+    ['#8e5cc9', [[60, 50, 60, 1], [70, 50, 50, 1], [96, 52, 40, 0], [106, 56, 28.7, 0]]],
+    ['#d0463a', [[65, 55, 11.5, 1], [65, 55, 6, 1], [84, 62, 6, 0], [102, 64, 7.6, 0]]],
+    ['#e0913a', [[119, 73, 58, 1], [124, 74, 45, 0], [128, 76, 28.7, 0]]],
+    ['#e0913a', [[139, 73, 58, 1], [136, 76, 45, 0], [132, 78, 28.7, 0]]],
+    ['#3a7bd5', [[29, 70, 54, 1], [55, 88, 40, 0], [90, 92, 32, 0], [104, 90, 28.7, 0]]],
+    ['#3a7bd5', [[129, 40, 58.2, 1], [124, 46, 45, 0], [120, 50, 28.7, 0]]],
+    ['#2a2c30', [[112, 44, 31, 0], [135, 38, 26, 0], [156, 25, 21, 0]]],
+    ['#2a2c30', [[122, 44, 31, 0], [140, 46, 25, 0], [156, 45, 21, 0]]],
+  ];
+  const wireMeshes = [];
+  function buildWires(lz) {
+    wireMeshes.forEach(m => { scene.remove(m); m.geometry.dispose(); }); wireMeshes.length = 0;
+    WIRES.forEach(([col, pts]) => {
+      const curve = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(p[0], -p[1], p[2] + (p[3] ? lz : 0))));
+      const m = new THREE.Mesh(new THREE.TubeGeometry(curve, 48, 0.8, 8), M(col, { roughness: 0.5 })); m.castShadow = true; scene.add(m); wireMeshes.push(m);
+    });
+  }
+  buildWires(0);
+
+  const LABELS = [
+    ['Light source', 65, 55, 34, lidGroup], ['Beam', 67, 55, 54, lidGroup], ['Polariser disc (turned by GAIN)', 100, 55, 50.5, lidGroup],
+    ['Light sensor + amp board', 52, 45, 61, lidGroup], ['Panel light', 29, 55, 56, lidGroup], ['RATE / DEPTH pots', 129, 73, 60, lidGroup],
+    ['LIGHT switch', 17, 15, 60, lidGroup], ['VOICE button', 29, 90, 64, lidGroup], ['Bela Gem Stereo', 124, 72, 30, boxGroup],
+    ['Audio OUT / IN', 158, 35, 24, boxGroup], ['USB-C', 124, 108, 12, boxGroup],
+  ].map(([text, x, y, zz, grp]) => { const el = document.createElement('div'); el.className = 'tag'; el.textContent = text; stage.appendChild(el); return { el, local: new THREE.Vector3(x, -y, zz), grp }; });
+  const tmp = new THREE.Vector3();
+  let inside = true;
+  function placeLabels() {
+    const w = stage.clientWidth, h = stage.clientHeight;
+    LABELS.forEach(Lb => {
+      if (!inside) { Lb.el.hidden = true; return; }
+      tmp.copy(Lb.local).applyMatrix4(Lb.grp.matrixWorld).project(camera);
+      const off = tmp.z > 1 || tmp.x < -1.05 || tmp.x > 1.05 || tmp.y < -1.05 || tmp.y > 1.05; Lb.el.hidden = off;
+      if (!off) Lb.el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px)`;
+    });
+  }
+  function setInside(on) {
+    inside = on;
+    shellMats.forEach(m => { m.transparent = on; m.opacity = on ? 0.13 : 1; m.depthWrite = !on; m.needsUpdate = true; });
+    shellMeshes.forEach(m => { m.castShadow = !on; }); skins.forEach(m => { m.visible = !on; });
+    const b = $('inside'); b.setAttribute('aria-pressed', String(on)); b.textContent = on ? 'Show the outside' : 'Show the inside';
+  }
+  $('inside').addEventListener('click', () => setInside(!inside)); setInside(true);
+
+  const target = new THREE.Vector3(80, -55, 38);
+  const VIEWS = { three: [new THREE.Vector3(300, 230, 230), target.clone()], audience: [new THREE.Vector3(80, 330, 120), target.clone()],
+    performer: [new THREE.Vector3(80, -440, 230), target.clone()], top: [new THREE.Vector3(80, -56, 460), new THREE.Vector3(80, -55, 40)] };
+  let tween = null;
+  function go(name) { const [p, t] = VIEWS[name];
+    if (reduceMotion) { camera.position.copy(p); controls.target.copy(t); controls.update(); return; }
+    tween = { p0: camera.position.clone(), t0: controls.target.clone(), p1: p, t1: t, start: performance.now(), dur: 700 }; }
+  ['three', 'audience', 'performer', 'top'].forEach(n => $('v-' + n).addEventListener('click', () => go(n)));
+  camera.position.set(80, -380, 300); controls.target.copy(target); controls.update();   // start behind the box, where the player sits
+
+  let lidUp = false, lidZ = 0;
+  $('lid').addEventListener('click', () => { lidUp = !lidUp; $('lid').setAttribute('aria-pressed', String(lidUp)); $('lid').textContent = lidUp ? 'Close the lid' : 'Lift the lid';
+    if (reduceMotion) { lidZ = lidUp ? 95 : 0; lidGroup.position.z = lidZ; buildWires(lidZ); } });
+
+  // ---------- pointer: grab knobs, flip switches, press VOICE ----------
+  const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
+  function pick(e) { const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(ndc, camera); const h = ray.intersectObjects(hits, false)[0]; return h ? h.object.userData.ctl : null; }
+  let drag = null;
+  stage.addEventListener('pointerdown', e => {
+    if (e.target !== renderer.domElement) return;
+    const c = pick(e); if (!c) return;
+    e.stopPropagation(); e.preventDefault();
+    if (c === 'light') { P.light = !P.light; syncUI(); return; }
+    if (c === 'shape') { P.square = !P.square; syncUI(); return; }
+    if (c === 'voice') { voice(); return; }
+    controls.enabled = false; drag = { c, x: e.clientX, y: e.clientY };
+    stage.setPointerCapture(e.pointerId);
+  }, true);
+  stage.addEventListener('pointermove', e => {
+    if (!drag) { if (e.target === renderer.domElement && !e.buttons) renderer.domElement.style.cursor = pick(e) ? 'grab' : ''; return; }
+    const dd = (e.clientX - drag.x) - (e.clientY - drag.y); drag.x = e.clientX; drag.y = e.clientY;   // right or up = clockwise
+    if (drag.c === 'gain') P.gainDeg = (P.gainDeg + dd * 0.6 + 3600) % 360;
+    if (drag.c === 'depth') P.depth = Math.min(1, Math.max(0, P.depth + dd / 250));
+    if (drag.c === 'rate') P.rate = Math.min(1, Math.max(0, P.rate + dd / 250));
+    syncUI();
+  });
+  const endDrag = () => { drag = null; controls.enabled = true; };
+  stage.addEventListener('pointerup', endDrag); stage.addEventListener('pointercancel', endDrag);
+  stage.addEventListener('wheel', e => { const c = pick(e); if (!c || c === 'light' || c === 'shape' || c === 'voice') return;
+    e.preventDefault(); e.stopPropagation(); const dd = -e.deltaY / 4;
+    if (c === 'gain') P.gainDeg = (P.gainDeg + dd + 3600) % 360; else P[c] = Math.min(1, Math.max(0, P[c] + dd / 250)); syncUI(); }, { capture: true, passive: false });
+
+  function resize() { const w = stage.clientWidth, h = stage.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+  const ro = new ResizeObserver(resize); ro.observe(stage); resize();
+
+  const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  const potAng = v => (-150 + 300 * v) * Math.PI / 180;
+  let shownState = '';
+  (function loop(now) {
+    if (tween) { const k = Math.min(1, (now - tween.start) / tween.dur), e = ease(k);
+      camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (k >= 1) tween = null; }
+    const goal = lidUp ? 95 : 0;
+    if (!reduceMotion && Math.abs(goal - lidZ) > 0.05) { lidZ += (goal - lidZ) * 0.12; lidGroup.position.z = lidZ; buildWires(lidZ); }
+    // the box follows the controls and the loop
+    gainKnob.rotation.z = discG.rotation.z = -P.gainDeg * Math.PI / 180;
+    rateKnob.rotation.z = -potAng(P.rate); depthKnob.rotation.z = -potAng(P.depth);
+    lightSw.rotation.y += ((P.light ? 28 : -28) * Math.PI / 180 - lightSw.rotation.y) * 0.3;
+    shapeSw.rotation.y += ((P.square ? 28 : -28) * Math.PI / 180 - shapeSw.rotation.y) * 0.3;
+    voiceCap.position.z = 78.25 - (now - voiceDown < 180 ? 2 : 0);
+    const on = !!ctx && P.light;
+    ledMat.emissiveIntensity = on ? 0.9 : 0; ledMat.color.set(on ? '#ff3b30' : '#5a2320');
+    beamMat.opacity = on ? 0.1 + 0.9 * Math.min(1, LIVE.d * 1.4) : 0.04;
+    winMat.color.setScalar(ctx ? 0.35 + 0.65 * Math.min(1, LIVE.x * 1.5) : 0.6);
+    controls.update(); scene.updateMatrixWorld(); renderer.render(scene, camera); placeLabels();
+    drawScope();
+    const st = ctx ? LIVE.state + (LIVE.per ? ` · ${LIVE.per.toFixed(1)} pulses a second` : '') : 'Switched off';
+    if (st !== shownState) { shownState = st; $('state').textContent = st; }
+    requestAnimationFrame(loop);
+  })(performance.now());
+}
+}
+</script>
+</body></html>
