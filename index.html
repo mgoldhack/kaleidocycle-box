@@ -87,7 +87,6 @@ footer{font-size:13px;color:var(--muted)}
     <button id="v-top">Panel from above</button>
     <span class="spacer"></span>
     <button id="inside" aria-pressed="true">Show the outside</button>
-    <button id="lid" aria-pressed="false">Lift the lid</button>
   </div>
 
   <section class="play" aria-label="Play">
@@ -115,7 +114,7 @@ footer{font-size:13px;color:var(--muted)}
       <li>Turn <b>GAIN</b> slowly. From off it walks: steady drone, then a pulse, then the pulse splits, then chaos.</li>
       <li>Only <b>NW</b> lets the full light through, and the storm arrives suddenly just before it. NE and SW block the light.</li>
       <li><b>DEPTH</b> makes the bend sharper and the drone brighter. <b>RATE</b> shortens the delay, so the pulses run faster.</li>
-      <li><b>LIGHT</b> cuts the light source. <b>VOICE</b> plays the next spoken quote.</li>
+      <li><b>LIGHT</b> cuts the light source; the green panel light keeps flashing. <b>VOICE</b> plays the next spoken quote.</li>
     </ul></section>
     <section><h2>How the loop runs</h2><ul>
       <li>The <b>light source</b> shines up through the <b>polariser disc</b>.</li>
@@ -474,7 +473,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const win = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), winMat); win.position.set(29, -55, 75.08); lidGroup.add(win);
   block(lidGroup, 21.25, 36.75, 82.25, 97.75, 75, 76.5, M('#3a3d42'));
   const voiceCap = block(lidGroup, 23.5, 34.5, 84.5, 95.5, 76.5, 80, white); voiceCap.userData.ctl = 'voice'; hits.push(voiceCap);
-  [[8, 8], [152, 8], [8, 102], [152, 102]].forEach(([x, y]) => { cyl(lidGroup, x, y, 75, 75.9, 3, metal, 24); block(lidGroup, x - 2.2, x + 2.2, y - 0.35, y + 0.35, 75.9, 76.0, black); });
+  [[8, 8], [152, 8], [8, 102], [152, 102]].forEach(([x, y]) => { cyl(lidGroup, x, y, 75, 75.9, 3, knobBlack, 24); block(lidGroup, x - 2.2, x + 2.2, y - 0.35, y + 0.35, 75.9, 76.0, knobDark); });
 
   // ---------- inside, hung from the lid ----------
   const z = d => 72 - d;
@@ -552,9 +551,6 @@ if (!window.THREE || !THREE.OrbitControls) {
   ['three', 'audience', 'performer', 'top'].forEach(n => $('v-' + n).addEventListener('click', () => go(n)));
   camera.position.set(80, -380, 300); controls.target.copy(target); controls.update();   // start behind the box, where the player sits
 
-  let lidUp = false, lidZ = 0;
-  $('lid').addEventListener('click', () => { lidUp = !lidUp; $('lid').setAttribute('aria-pressed', String(lidUp)); $('lid').textContent = lidUp ? 'Close the lid' : 'Lift the lid';
-    if (reduceMotion) { lidZ = lidUp ? 95 : 0; lidGroup.position.z = lidZ; buildWires(lidZ); } });
 
   // ---------- pointer: grab knobs, flip switches, press VOICE ----------
   const ray = new THREE.Raycaster(), ndc = new THREE.Vector2();
@@ -590,12 +586,10 @@ if (!window.THREE || !THREE.OrbitControls) {
 
   const ease = t => t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
   const potAng = v => (-150 + 300 * v) * Math.PI / 180;
-  let shownState = '';
+  let shownState = '', winPh = 0, winT = 0;
   (function loop(now) {
     if (tween) { const k = Math.min(1, (now - tween.start) / tween.dur), e = ease(k);
       camera.position.lerpVectors(tween.p0, tween.p1, e); controls.target.lerpVectors(tween.t0, tween.t1, e); if (k >= 1) tween = null; }
-    const goal = lidUp ? 95 : 0;
-    if (!reduceMotion && Math.abs(goal - lidZ) > 0.05) { lidZ += (goal - lidZ) * 0.12; lidGroup.position.z = lidZ; buildWires(lidZ); }
     // the box follows the controls and the loop
     gainKnob.rotation.z = discG.rotation.z = -P.gainDeg * Math.PI / 180;
     rateKnob.rotation.z = -potAng(P.rate); depthKnob.rotation.z = -potAng(P.depth);
@@ -605,7 +599,11 @@ if (!window.THREE || !THREE.OrbitControls) {
     const on = !!ctx && P.light;
     ledMat.emissiveIntensity = on ? 0.9 : 0; ledMat.color.set(on ? '#ff3b30' : '#5a2320');
     beamMat.opacity = on ? 0.1 + 0.9 * Math.min(1, LIVE.d * 1.4) : 0.04;
-    winMat.color.setScalar(ctx ? 0.35 + 0.65 * Math.min(1, LIVE.x * 1.5) : 0.6);
+    // real box: the window copies the Bela's drive, not the light, so it still flashes with LIGHT off (seen on the box 2026-12-06).
+    // LIGHT off here is only a picture of that: a gentle flash, 1 to 2.5 a second, faster with RATE
+    winPh += (1 + 1.5 * P.rate) * Math.min(0.1, (now - winT) / 1000); winT = now;
+    const glow = P.light ? Math.min(1, LIVE.x * 1.5) : 0.35 + 0.35 * Math.sin(2 * Math.PI * winPh);
+    winMat.color.setScalar(ctx ? 0.35 + 0.65 * glow : 0.6);
     controls.update(); scene.updateMatrixWorld(); renderer.render(scene, camera); placeLabels();
     drawScope();
     const st = ctx ? LIVE.state + (LIVE.per ? ` · ${LIVE.per.toFixed(1)} pulses a second` : '') : 'Switched off';
