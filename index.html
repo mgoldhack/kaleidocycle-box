@@ -44,7 +44,7 @@ button:focus-visible,input:focus-visible{outline:2px solid var(--accent);outline
 button[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .spacer{flex:1 1 auto}
 .play{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px}
-.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px 18px;align-content:start}
+.ctl{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px 18px;align-content:start}
 .ctl label{display:grid;gap:2px;font-size:13px;color:var(--muted)}
 .ctl label b{color:var(--fg);font-weight:600;font-size:14px}
 .ctl output{font-variant-numeric:tabular-nums;color:var(--fg)}
@@ -55,8 +55,11 @@ input[type=range]{width:100%;accent-color:var(--accent);height:32px}
 .fig{position:relative;height:120px;border:1px solid var(--line);border-radius:8px;background:var(--stage)}
 .fig canvas{position:absolute;inset:0;width:100%;height:100%}
 .small{font-size:13px;color:var(--muted);margin:0}
-.key{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px 24px;border-top:1px solid var(--line);padding-top:16px}
-.key h2{font-family:var(--display);font-size:14px;color:var(--muted);margin:0 0 6px;font-weight:600}
+.key{columns:3 240px;column-gap:32px;border-top:1px solid var(--line);padding-top:16px}
+.key section{break-inside:avoid;padding-bottom:16px}
+.key h2,.wires h2{font-family:var(--display);font-size:14px;color:var(--muted);margin:0 0 6px;font-weight:600}
+.wires{border-top:1px solid var(--line);padding-top:16px}
+.wires ul{margin:0;padding:0;list-style:none;display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 24px}
 .key ul{margin:0;padding:0;list-style:none;display:grid;gap:4px}
 .key li b{font-weight:600}
 .num{font-variant-numeric:tabular-nums}
@@ -128,19 +131,19 @@ footer{font-size:13px;color:var(--muted)}
       <li><b>VOICE</b> button · <b>GAIN</b> knob <span class="num">Ø40</span></li>
       <li><b>SHAPE</b> toggle: smooth or square drone · <b>RATE</b> and <b>DEPTH</b></li>
     </ul></section>
-    <section><h2>Wires</h2><ul>
-      <li><span class="sw" style="background:#8e5cc9"></span>sensor board to the Bela</li>
-      <li><span class="sw" style="background:#d0463a"></span>Bela to the light source</li>
-      <li><span class="sw" style="background:#e0913a"></span>RATE and DEPTH pots</li>
-      <li><span class="sw" style="background:#3a7bd5"></span>switches, VOICE, panel light</li>
-      <li><span class="sw" style="background:#2a2c30"></span>audio leads to the grommets</li>
-    </ul></section>
     <section><h2>The box</h2><ul>
       <li><span class="num">160 × 110 × 75</span> mm, light MDF <span class="num">3</span> mm, finger-jointed, lid on four screws</li>
       <li>The lid carries the light column, the disc and the sensor board; the base carries the Bela</li>
       <li>Rear: USB-C. Right: audio OUT and IN</li>
     </ul></section>
   </div>
+  <section class="wires"><h2>Wires</h2><ul>
+    <li><span class="sw" style="background:#8e5cc9"></span>sensor board to the Bela</li>
+    <li><span class="sw" style="background:#d0463a"></span>Bela to the light source</li>
+    <li><span class="sw" style="background:#e0913a"></span>RATE and DEPTH pots</li>
+    <li><span class="sw" style="background:#3a7bd5"></span>switches, VOICE, panel light</li>
+    <li><span class="sw" style="background:#2a2c30;outline:1px solid var(--muted)"></span>audio leads</li>
+  </ul></section>
   <footer>The 3D box is a drawing of the final cut file, not a photo. In the browser the light and sensor are simulated, so the loop is cleaner than the real one. Spoken quotes: Carl E. Seashore, <i>Why We Love Music</i> (1941), chapter 1, LibriVox recording, public domain.</footer>
 </div>
 
