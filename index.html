@@ -29,6 +29,10 @@ h1{font-family:var(--display);font-weight:700;font-size:clamp(1.6rem,4vw,2.3rem)
 .stage canvas{display:block;width:100%;height:100%}
 .hint{position:absolute;left:12px;bottom:10px;font-size:12px;color:var(--muted);pointer-events:none}
 [hidden]{display:none!important}
+.quote{position:absolute;left:0;right:0;bottom:0;z-index:4;margin:0;padding:16px 24px 20px;min-height:5.2em;display:grid;place-items:center;text-align:center;text-wrap:balance;pointer-events:none;font:700 clamp(18px,3.2vw,34px)/1.2 "Space Grotesk",var(--body);color:var(--fg);background:color-mix(in srgb,var(--stage) 88%,transparent)}
+.stage:has(.quote:not([hidden])) .hint{visibility:hidden}
+.quote .w{opacity:0;transition:opacity .15s}
+.quote .w.on{opacity:1}
 .power{position:absolute;inset:0;display:grid;place-items:center;background:color-mix(in srgb,var(--stage) 55%,transparent);z-index:5}
 .power button{font:600 17px var(--body);padding:14px 26px;background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
 .power p{margin:10px 0 0;text-align:center;color:var(--fg);font-size:13px}
@@ -72,6 +76,7 @@ footer{font-size:13px;color:var(--muted)}
   <div class="stage" id="stage">
     <div class="power" id="power"><div><button id="on">Switch on the sound</button><p>Start with your volume low.</p></div></div>
     <div class="hint">Drag a knob to turn it · drag the box to look around · scroll or pinch to zoom</div>
+    <p class="quote" id="quote" hidden><span></span></p>
   </div>
 
   <div class="toolbar" role="toolbar" aria-label="Views">
@@ -294,6 +299,27 @@ function voice() {
   clipNow = clipNext; clipPos = 0; clipNext = (clipNext + 1) % 3;
 }
 $('b-voice').addEventListener('click', voice);
+
+// quote words across the box, in time with the voice: [start s, end s, words], timed from the pauses in each clip
+const WORDS = [
+  [[0, 2.9, 'Thus, man comes into the world tuned to music.']],
+  [[0, 0.9, 'This is music.'], [1.8, 4.0, 'We admire the melodic progressions,'], [4.25, 5.4, 'the rhythmic patterns,'], [5.7, 6.8, 'the harmonic structure,'],
+   [7.1, 10.6, 'and the qualitative modulations in the flow of beautiful sounds.'], [11.5, 13.5, 'Harmony, balance, symmetry,'], [13.9, 15.85, 'contrast and fusions'],
+   [16.25, 18.3, 'become embodied in musical form.'], [19.3, 23.0, 'Here the object of our affections is the artistic creation.']],
+  [[0.8, 2.7, 'Thus music is a language of emotion.'], [3.5, 5.6, 'Through it the composer and the performer'], [5.9, 8.0, 'convey their own emotions to the listener.'],
+   [8.95, 12.2, 'It is a message and a means of communication'], [12.2, 14.3, 'which enable the performer and the listener'], [14.5, 18.2, 'to live for moments in the same tonal world of pleasure.']]
+];
+let shownLine = null;
+(function showWords() {
+  const t = clipNow >= 0 ? clipPos / ctx.sampleRate : -1;
+  const line = clipNow >= 0 && clips[clipNow] ? WORDS[clipNow].filter(l => t >= l[0]).pop() || null : null, box = $('quote').firstElementChild;
+  if (line !== shownLine) {
+    shownLine = line; $('quote').hidden = !line; box.textContent = '';
+    if (line) line[2].split(' ').forEach((w, i) => { const sp = document.createElement('span'); sp.className = 'w'; sp.textContent = w; box.append(i ? ' ' : '', sp); });
+  }
+  if (line) { const done = (t - line[0]) / (line[1] - line[0]) * line[2].length; let at = 0; for (const sp of box.children) { sp.classList.toggle('on', done >= at); at += sp.textContent.length + 1; } }
+  requestAnimationFrame(showWords);
+})();
 syncUI();
 
 // scope
@@ -339,7 +365,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const M = (color, o = {}) => new THREE.MeshStandardMaterial(Object.assign({ color, roughness: 0.8, metalness: 0 }, o));
   const mdf = M('#cdb185', { roughness: 0.9 }), mdfEdge = M('#5b3b22', { roughness: 0.95 }), bass = M('#e2c897', { roughness: 0.85 });
   const metal = M('#b9bcc0', { roughness: 0.35, metalness: 0.8 }), brass = M('#c9a24a', { roughness: 0.4, metalness: 0.7 });
-  const black = M('#1d1f22', { roughness: 0.6 }), knobDark = M('#4b505a', { roughness: 0.45 }), knobGrey = M('#8b8f98', { roughness: 0.45 });
+  const black = M('#1d1f22', { roughness: 0.6 }), knobDark = M('#4b505a', { roughness: 0.45 }), knobBlack = M('#030303', { roughness: 0.9 });
   const red = M('#d33a2c', { roughness: 0.5 }), pcbGreen = M('#2f6b3a', { roughness: 0.6 }), pcbBlue = M('#1f4e8c', { roughness: 0.6 });
   const discMat = M('#9fd3e8', { transparent: true, opacity: 0.45, roughness: 0.1 }), white = M('#f4f4f2');
   const faceMats = (axis, f = mdf, e = mdfEdge) => { const a = [e, e, e, e, e, e]; const i = { x: 0, y: 2, z: 4 }[axis]; a[i] = f; a[i + 1] = f; return a; };
@@ -427,8 +453,8 @@ if (!window.THREE || !THREE.OrbitControls) {
     return g;
   }
   const gainKnob = knob(80, 55, 87.7, 20, knobDark, 14, 'gain');
-  const rateKnob = knob(119, 73, 89, 8, knobGrey, 0, 'rate');
-  const depthKnob = knob(139, 73, 89, 8, knobGrey, 0, 'depth');
+  const rateKnob = knob(119, 73, 89, 8, knobBlack, 0, 'rate');
+  const depthKnob = knob(139, 73, 89, 8, knobBlack, 0, 'depth');
   function toggle(x, y, cap, ctl) {
     cyl(lidGroup, x, y, 75, 77, 4.6, metal, 6);
     const piv = new THREE.Group(); piv.position.set(x, -y, 77); lidGroup.add(piv);
@@ -447,7 +473,7 @@ if (!window.THREE || !THREE.OrbitControls) {
   const winMat = new THREE.MeshBasicMaterial({ map: plTex });
   const win = new THREE.Mesh(new THREE.PlaneGeometry(28, 28), winMat); win.position.set(29, -55, 75.08); lidGroup.add(win);
   block(lidGroup, 21.25, 36.75, 82.25, 97.75, 75, 76.5, M('#3a3d42'));
-  const voiceCap = block(lidGroup, 23.5, 34.5, 84.5, 95.5, 76.5, 80, black); voiceCap.userData.ctl = 'voice'; hits.push(voiceCap);
+  const voiceCap = block(lidGroup, 23.5, 34.5, 84.5, 95.5, 76.5, 80, white); voiceCap.userData.ctl = 'voice'; hits.push(voiceCap);
   [[8, 8], [152, 8], [8, 102], [152, 102]].forEach(([x, y]) => { cyl(lidGroup, x, y, 75, 75.9, 3, metal, 24); block(lidGroup, x - 2.2, x + 2.2, y - 0.35, y + 0.35, 75.9, 76.0, black); });
 
   // ---------- inside, hung from the lid ----------
